@@ -1,0 +1,105 @@
+class:: FISGen
+summary::  Functional Iteration Synthesis (after Agostino Di Scipio)
+related:: TODO
+categories:: UGens>TODO
+
+description::
+
+Functional Iteration Synthesis
+
+Inspired by Agostino Di Scipio
+
+References:
+
+Di Scipio, Agostino. (2010). The Synthesis of Environmental Sound Textures 
+by Iterated Nonlinear Functions, and its Ecological Relevance to Perceptual Modeling. 
+Journal of New Music Research. June 2002. 109-117. 10.1076/jnmr.31.2.109.8090. 
+
+
+
+classmethods::
+
+method::ar, kr
+
+argument::in, 
+
+argument::in2, 
+
+argument::niters=8, 
+
+argument::gain=1, 
+
+argument::function=0;
+
+
+examples::
+
+// medium sweet rain
+(
+{
+	var x,r,out;
+	var xrate = 700;
+	var rrate = 10000;
+	var niters = 4;
+	var xmin = 0;
+	var xmax = 0.9;
+	var rr = rrate.dup();
+	var xr = xrate.dup();
+	var cutdown = 10;
+	x = LFNoise2.ar(rr).range(xmin, xmax);
+	r = LFNoise2.ar(xr).range(1, 0.8);
+	out = FISGen.ar( x, r, niters, gain:2, function:1 );
+	out = LeakDC.ar(out);
+	out = HPF.ar(out,cutdown);
+	out = Limiter.ar( out, level:0.9, dur:0.01);
+}.play;
+);
+
+// scary dust 
+(
+{
+	var rrate = 800.dup();
+	var x = LFNoise2.ar(500).range(-1, 1);
+	var r = LFNoise2.ar(rrate).range(1, 2.7);
+	var out = FISGen.ar( x, r, niters:8, gain:0.5, function:1 );
+	out = LeakDC.ar(out);
+	out = HPF.ar(out,100);
+	out = Limiter.ar(out, level:0.95, dur:0.01);
+	Out.ar(0,out);
+}.play;
+)
+
+// bubbles
+(
+{
+	var rrate = 200.dup();
+	var x = LFNoise2.ar(400).range(-1, 1);
+	var r = LFNoise2.ar(rrate).range(2.1, 3.7);
+	var out = FISGen.ar( x, r, niters:3, gain:0.1, function:1 );
+	out = LeakDC.ar(out);
+	out = HPF.ar(out,100);
+	out = Limiter.ar(out, level:0.98, dur:0.01);
+	Out.ar(0,out);
+}.play;
+)
+
+// waveshaping
+(
+{
+	var rrate = 200.dup();
+	var xrate = 500;
+	var x = LFTri.ar(xrate).range( -1.0, 1.0 );
+	var r = LFNoise1.ar(rrate).range(0.1, 2);
+	var out = FISGen.ar( x, r, niters:3, gain:0.1, function:0 );
+	out = LeakDC.ar(out);
+	out = LPF.ar(out,freq:5000);
+	out = Limiter.ar(out, level:0.95, dur:0.01);
+	Out.ar(0,out);
+}.play;
+)
+
+code::
+
+
+
+::
