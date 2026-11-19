@@ -1,0 +1,143 @@
+class:: RSGen
+summary:: Recurrent Sequence Generator
+related:: NLIIR, FISGen
+categories:: UGens>Nonstandard_Synthesis
+
+description::
+
+RSGen generates audio by iterating the recurrent sequence:
+
+code::
+y[n] = y[ wrap( int(y[n-3] - a), 0, M-1 ) ] + y[ wrap( n - int(y[n-2]), 0, M-1 ) ]
+::
+
+The sequence fills a buffer of strong::M:: samples (where M = sampleRate × strong::dur::, capped at 10 seconds). Both index expressions use modular wrap-around, so the sequence is entirely self-referential and deterministic given strong::a:: and strong::ival::. The first 50 samples of each new run are muted to suppress the initial transient.
+
+The structure is inspired by Hofstadter's nested recurrences. The closest relative is the strong::Hofstadter Q-sequence:: 
+
+code::
+Q(n) = Q(n - Q(n-1)) + Q(n - Q(n-2)),   Q(1) = Q(2) = 1
+::
+
+Here the two look-back distances are themselves terms of the sequence, making the recurrence "meta" or self-indexing. The strong::Conway–Hofstadter $10,000 sequence:: (OEIS A004001) is a related but distinct construction:
+
+code::
+c(n) = c(c(n-1)) + c(n - c(n-1)),   c(1) = c(2) = 1
+::
+
+RSGen replaces the fixed look-backs of these integer sequences with the floating-point values strong::y[n-3]:: and strong::y[n-2]:: themselves, adds the constant offset strong::a::, and wraps all indices modulo M, turning the integer sequence into a continuous audio signal whose spectral character is controlled by strong::a:: and strong::ival::.
+
+
+The sequence fills a buffer of strong::M:: samples (where M = sampleRate × strong::dur::, capped at 10 seconds). Both index expressions use modular wrap-around, so the sequence is entirely self-referential and deterministic given strong::a:: and strong::ival::. The first 50 samples of each new run are muted to suppress the initial transient.
+
+The output is normalised by dividing by strong::(n + 1000):: and then multiplied by 10, so post-processing with LeakDC and a Compander/Limiter is recommended (see examples).
+
+The buffer can be reset on demand via strong::gate::, traversed back-and-forth in a loop via strong::loop::, or scrubbed at an externally supplied index via strong::drive::.
+
+These sequences are known to exhibit self-similarity: their statistical structure repeats across scales, giving them a fractal character.
+
+classmethods::
+
+method:: ar
+
+argument:: in
+Input signal. Normally pass strong::0:: (or strong::DC.ar(0)::). When strong::drive: 1::, this signal (expected in the range [0, 1]) controls the buffer read/write position directly.
+
+argument:: dur
+Sequence duration in seconds. Determines the buffer length M = sampleRate × dur. Clipped to [64 samples, 480000 samples (10 s at 48 kHz)]. Default: 1.0.
+
+argument:: a
+Offset parameter. Shifts the first index expression by a constant, strongly affecting timbre and periodicity. Clipped to [0, Mmax]. Default: 3.
+
+argument:: ival
+Initial value used to seed the buffer before the recurrence starts. Also used as the fill value for unwritten slots during the first pass. Clipped to [0, Mmax]. Default: 1.
+
+argument:: gate
+Trigger input. A transition from ≤ 0 to > 0 resets the sequence (clears state, re-seeds from strong::ival::, restarts from n = 3). Default: 0.
+
+argument:: loop
+When set to 1, the sequence reverses direction when it reaches either end of the buffer (ping-pong), producing a continuously evolving looping texture. Default: 0.
+
+argument:: drive
+When set to 1, the strong::in:: signal (range [0, 1]) directly sets the buffer index each sample instead of the internal counter advancing automatically. Allows scrubbing or externally controlling the read position. Default: 0.
+
+examples::
+
+code::
+// Boot the server first
+(
+s.reboot;
+s.meter(0, 2);
+s.scope(2);
+)
+::
+
+
+code::
+// buzzes — slow gate, long sequence, buzzy timbre
+(
+SynthDef(\buzzes, {
+	arg gain = 0, chan = 0, dur = 8, a = 1111, ival = 211;
+	var gate = Impulse.kr(0.2);
+	var out = RSGen.ar(in: 0, dur: dur, a: a, ival: ival, gate: gate);
+	var env = EnvGen.ar(Env.linen(0.05, dur - 0.1, 0.05), gate);
+	out = LeakDC.ar(out) * env;
+	out = Compander.ar(out, out,
+		thresh: 0.1, slopeBelow: 1, slopeAbove: 0.1,
+		clampTime: 0.001, relaxTime: 0.02, mul: 2);
+	out = Limiter.ar(out, 0.9, 0.1) * 0.5;
+	Out.ar(0, out.dup);
+}).play;
+)
+
+// pulses — gate period matches dur, rhythmic restarts
+(
+SynthDef(\pulses, {
+	arg gain = 0, chan = 0, dur = 8, a = 1000, ival = 25;
+	var gate = Impulse.kr(1 / dur);
+	var out = RSGen.ar(in: 0, dur: dur, a: a, ival: ival, gate: gate);
+	var env = EnvGen.ar(Env.linen(0.05, dur - 0.1, 0.05), gate);
+	out = LeakDC.ar(out) * env;
+	out = Compander.ar(out, out,
+		thresh: 0.1, slopeBelow: 1, slopeAbove: 0.1,
+		clampTime: 0.001, relaxTime: 0.02, mul: 2);
+	out = Limiter.ar(out, 0.9, 0.1) * 0.5;
+	Out.ar(0, out.dup);
+}).play;
+)
+
+// metallic — two slightly detuned voices (a and ival offset by 1)
+(
+SynthDef(\metallic, {
+	arg gain = 0, chan = 0, dur = 5, a = 2000, ival = 21;
+	var gate = Impulse.kr(1 / dur);
+	var out  = RSGen.ar(in: 0, dur: dur, a: a,     ival: ival,     gate: gate);
+	var out2 = RSGen.ar(in: 0, dur: dur, a: a + 1, ival: ival + 1, gate: gate);
+	var env = EnvGen.ar(Env.linen(0.01, dur - 0.2, 0.1), gate);
+	out = LeakDC.ar([out, out2]) * env;
+	out = Compander.ar(out, out,
+		thresh: 0.7, slopeBelow: 1, slopeAbove: 0.25,
+		clampTime: 0.001, relaxTime: 0.01, mul: 2);
+	out = Limiter.ar(out, 0.99, 0.1) * 2;
+	Out.ar(chan, out);
+}).play;
+)
+
+// metal_mod — same as metallic but a is slowly modulated by LFNoise1
+(
+SynthDef(\metal_mod, {
+	arg gain = 0, dur = 8, a = 2000, ival = 21;
+	var gate = Impulse.kr(1 / dur);
+	var am = LFNoise1.kr(1).range(a, a + 500);
+	var out  = RSGen.ar(in: 0, dur: dur, a: am,     ival: ival,     gate: gate);
+	var out2 = RSGen.ar(in: 0, dur: dur, a: am + 1, ival: ival + 1, gate: gate);
+	var env = EnvGen.ar(Env.linen(0.01, dur - 0.2, 0.1), gate);
+	out = LeakDC.ar([out, out2]) * env;
+	out = Compander.ar(out, out,
+		thresh: 0.7, slopeBelow: 1, slopeAbove: 0.25,
+		clampTime: 0.001, relaxTime: 0.01, mul: 2);
+	out = Limiter.ar(out, 0.99, 0.1) * 2;
+	Out.ar(0, out);
+}).play;
+)
+::
