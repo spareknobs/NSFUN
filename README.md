@@ -7,7 +7,7 @@ More info here: ...
 
 ## Building the UGens
 
-The server plugins live in `lib/plugins`. To build and install them (see also `lib/leggimi.txt`):
+The server plugins live in `lib/plugins`. To build and install them:
 
 ```
 cd lib
