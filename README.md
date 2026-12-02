@@ -89,12 +89,12 @@ After Agostino Di Scipio's *functional iteration synthesis* (see Di Scipio, "The
 
 | function | map |
 |---|---|
-| 0 | sine: `x = sin( r x )` |
+| 0 | sine: `x = sin( r x )` (original version, as in Di Scipio)|
 | 1 | parabolic: `x = r x x` |
 | 2 | tanh: `x = tanh( r x )` |
 | 3 | logistic: `x = r x (1 - x)` |
 
-Arguments: `in` (the initial value `x`, audio rate), `in2` (the parameter `r`, audio rate), `niters` (0 to 1000), `gain` and `function`. Both inputs are usually modulated by noise or oscillators, which gives rain-, dust- and radio-like textures.
+Arguments: `in` (the initial value `x`, audio rate), `in2` (the parameter `r`, audio rate), `niters` (0 to 1000), `gain` and `function`. Both inputs are usually modulated by noise or oscillators.
 
 ```supercollider
 {
