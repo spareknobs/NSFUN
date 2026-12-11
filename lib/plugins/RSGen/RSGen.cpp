@@ -16,6 +16,10 @@ namespace RSGen {
 
 RSGen::RSGen() : _rgen(*mParent->mRGen) {
     mCalcFunc = make_calc_function<RSGen, &RSGen::next>();
+    // the unit memory comes from the server's RT pool and is NOT zeroed: after a few
+    // synths have been freed it contains leftovers. In drive mode the recurrence can read
+    // slots that were never written, so the buffer must start from a known state.
+    memset(_y, 0, sizeof(_y));
     next(1);
     //printf("loading: RSGen v 0.1 \n");
     _init=1;
@@ -57,12 +61,11 @@ void RSGen::next(int nSamples) {
         _filled = 3;
         _ena_tcut = 1; // enable transient cut when gated
         _init = 0;
-        
-        printf("triggered\n");
     }
 
     // lazy read: returns _ival for any index not yet written by the recurrence
     auto yr = [&](int i) -> float {
+        if (i < 0) return 0.f;   // (drive mode: _n - 3 can be negative) never read before the buffer
         return (i < _filled) ? _y[i] : _ival;
     };
 

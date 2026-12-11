@@ -2,8 +2,8 @@
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 // NLIIR
 // "Bended" IIR Oscillators
+// riccardo marogna 2026
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
 
 #pragma once
 
@@ -22,13 +22,14 @@ enum function {
         kCosSin,
         kSinCos2,
         kCosSin2,
+        kSinTan,
+        kSinCosTan,
         knfunctions
     };
 
 class NLIIR : public SCUnit {
 public:
     NLIIR();
-    // ~NLIIR();
 
 private:
     void next(int nSamples);

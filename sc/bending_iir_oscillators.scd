@@ -1,3 +1,18 @@
+//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+// Bending IIR Systems
+//
+// A tutorial
+//
+// Many of the algorithms presented below are available
+// as presets for NLIIR ugen (see relative help file)
+//
+// Here, thanks to DynGen, you can see 'under the hood' what
+// happens at sample rate - that is - the difference equation
+// producing the actual sound output.
+//
+//
+//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
 // first boot the server
 (
 s.reboot;
@@ -9,9 +24,62 @@ s.scope(2);
 Ndef.clear;
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-// bended IIR with tan()
+// The Classic IIR resonator
+// To begin with, let's start with a 2nd order iir
+// resonant filter scheme.
+// We can tune the frequency of oscillation (freq)
+// and the decay time (by tuning the pole radius)
+//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+DynGenDef(\iirclassic, "
+
+@init
+y += 0;
+y1 += 1;
+y2 += 0;
+
+@sample
+
+// compute the normalized angular frequency
+w = 2 * $pi * _f / srate;
+
+// filter coefficients
+a1 = 2*_r*cos(w);
+a2 = -( _r * _r );
+
+// the difference equation:
+y = in0 + a1 * y1 + a2 * y2;
+y2 = y1;
+y1 = y;
+
+out0 = y;
+
+").send;
+
+Ndef(\iirclassic, {
+	var radius = \radius.kr( 0.9997,spec:[0.99,1.0]);
+	var freq = \freq.kr( 200, spec:[0.1,5000.0]);
+	var out = DynGen.ar(
+		numOutputs:1,
+		inputs: Impulse.ar(0.1
+			, mul:1 ),
+		script: \iirclassic,
+		params: [
+			\r, radius,
+			\f, freq,
+		]
+	);
+	out = LeakDC.ar(out);
+	out = Limiter.ar(out,0.98,0.1);
+	Out.ar(0, out.dup);
+
+}).play;
+)
+
+
+//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+// Bended IIR with tangent function.
 // the oscillator is fed with a single impulse,
-// thus what you listen to is the IR
+// thus what you listen to is its impulse response.
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 DynGenDef(\iirtan, "
 @init
@@ -47,6 +115,7 @@ Ndef(\iirtan, {
 }).play;
 )
 
+(
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 // bended IIR with tan() - with clipping in the FB loop
 // the oscillator is fed with a single impulse,
@@ -506,7 +575,7 @@ a = Ndef(\bagpipes, {
 			\sgain, 1,
 		]
 	);
-	out = LeakDC.ar(out);
+	out = LeakDC.ar(out) * 0.01;
 	out = Limiter.ar(out,0.98,0.1);
 	Out.ar(0, out);
 }).play;

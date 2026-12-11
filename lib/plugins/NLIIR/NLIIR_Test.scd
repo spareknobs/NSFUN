@@ -437,7 +437,7 @@ s.scope(~nch);
 
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-// MOTOSEGAAA!
+// a chainsaw massacre
 (
 {
 	var a1 = \a1.kr(1.998,spec:[0, 2.0]) * [1, 0.9999];
@@ -485,8 +485,21 @@ s.scope(~nch);
 	Out.ar(0, out);
 }.play;
 )
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
+//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+// A system which overwrites its own code: the function arg is modulated
+// at block rate by its own output
+(
+{
+	var exc = DC.ar(1);
+	var fun = Normalizer.ar((LocalIn.ar(2))).range(0,9).poll;
+	var out = NLIIR.ar( in:exc, a1:1.998, a2:-0.9999, m1:13, m2:133, function:fun, g:10, sgain:1, tgain:0.01 );
+	out = LeakDC.ar(out) * 0.05;
+	out = Limiter.ar(out,0.9,0.01);
+	LocalOut.ar(out);
+	Out.ar(0, out);
+}.play;
+)
 
 
 

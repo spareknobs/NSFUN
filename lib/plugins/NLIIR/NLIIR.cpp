@@ -2,6 +2,7 @@
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 // NLIIR
 // "Bended" IIR Oscillators
+// riccardo marogna 2026
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 #include "NLIIR.hpp"
@@ -12,7 +13,8 @@ namespace NLIIR {
 
 NLIIR::NLIIR() : _rgen(*mParent->mRGen) {
     mCalcFunc = make_calc_function<NLIIR, &NLIIR::next>();
-    memset(_y, 0, sizeof(_y));
+    // initial value of the whole history buffer (input 9, read once at construction)
+    std::fill(_y, _y + M, in0(9));
     next(1);
 }
 
@@ -26,11 +28,9 @@ void NLIIR::next(int nSamples) {
     int m2 = sc_clip( in0(4), 1, M-1 );
     function fun = (function)sc_clip( in0(5), 0, knfunctions-1);
     float g = in0(6);
+    float sgain = in0(7);
+    float tgain = in0(8);
     int vs = nSamples;
-
-//    float w = 2 * pi * freq / sampleRate();
-  //  float a1 = 2 * r * cosf(w);
-   // float a2 = -( r * r );
 
     switch (fun){
         case kSine:
@@ -117,6 +117,29 @@ void NLIIR::next(int nSamples) {
                 int n2 = sc_wrap( _n - m2, 0, M - 1 );
                 float x = *x0++;
                 _y[_n] = x + sinf( a1 *  _y[n1] ) +cosf(  a2 *  _y[n2] );
+                *out0++ = zapgremlins(_y[_n]);
+                _n += 1;
+            } while (--vs);
+            break;
+        case kSinTan:
+            do {
+                _n = sc_wrap( _n, 0, M - 1 );
+                int n1 = sc_wrap( _n - m1, 0, M - 1 );
+                int n2 = sc_wrap( _n - m2, 0, M - 1 );
+                float x = *x0++;
+                _y[_n] = x + a1 * sinf( _y[n1] ) + a2 * tanf( _y[n2] );
+                *out0++ = zapgremlins(_y[_n]);
+                _n += 1;
+            } while (--vs);
+            break;
+        case kSinCosTan:
+            do {
+                _n = sc_wrap( _n, 0, M - 1 );
+                int n1 = sc_wrap( _n - m1, 0, M - 1 );
+                int n2 = sc_wrap( _n - m2, 0, M - 1 );
+                float x = *x0++;
+                _y[_n] = x + sgain * ( a1 * sinf( _y[n1] ) + a2 * cosf( _y[n2] ) )
+                           + tgain * tanf( a1 * _y[n1] + a2 * _y[n2] );
                 *out0++ = zapgremlins(_y[_n]);
                 _n += 1;
             } while (--vs);
