@@ -70,7 +70,7 @@ Generates audio by iterating a self-indexing recurrence over a buffer of `M = sa
 y[n] = y[ wrap( int(y[n-3] - a), 0, M-1 ) ] + y[ wrap( n - int(y[n-2]), 0, M-1 ) ]
 ```
 
-It is inspired by Hofstadter's nested recurrences (the Q-sequence, and the Conway-Hofstadter $10,000 sequence): the fixed look-backs of those integer sequences are replaced by the signal's own floating-point values, and all indices wrap modulo M. The result is deterministic, self-similar, and its timbre is controlled by `a` and `ival` (the initial value seeding the buffer). The first 50 samples of each run are muted to remove the initial transient, and the output is normalised by `1/(n+1000)`, so use `LeakDC` plus a `Compander`/`Limiter`.
+It is a sort-of combination of FM synthesis with feedback and Hofstadter's nested recurrences: the fixed look-backs of those integer sequences are replaced by the signal's own floating-point values, and all indices wrap modulo M. The result is deterministic, self-similar, and its timbre is controlled by `a` and `ival` (the initial value seeding the buffer).
 
 Arguments: `in` (normally 0; the position when `drive: 1`), `dur`, `a`, `ival`, `gate` (a rising edge resets the sequence), `loop` (1 = ping-pong through the buffer) and `drive` (1 = the input signal in [0, 1] sets the buffer index directly, to scrub through the sequence).
 
@@ -107,5 +107,5 @@ Arguments: `in` (the initial value `x`, audio rate), `in2` (the parameter `r`, a
 
 ## SuperCollider Examples
 
-See `sc/` for some examples, or the relative help files
+See `sc/` for some examples, or the relative help and test files in each plugin folder
 
