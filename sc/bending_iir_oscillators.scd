@@ -10,7 +10,6 @@
 // happens at sample rate - that is - the difference equation
 // producing the actual sound output.
 //
-//
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 // first boot the server
@@ -118,8 +117,6 @@ Ndef(\iirtan, {
 (
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 // bended IIR with tan() - with clipping in the FB loop
-// the oscillator is fed with a single impulse,
-// thus what you listen to is the IR
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 DynGenDef(\iirtan, "
 @init
@@ -163,7 +160,6 @@ Ndef(\iirtan, {
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 // Nth order IIR with sin() and cos():
 // y[n] = x + a1 * sin( y[n - M1] ) + a2 * cos( y[n - M2] )
-// metallic resonator - superbeautiful!
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 DynGenDef(\metal, "
 @init
@@ -220,9 +216,7 @@ a.set( \m2, 411 );
 
 (
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-// HIIR radio interferences
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-DynGenDef(\radio, "
+DynGenDef(\rr, "
 @init
 M = 8;
 n += 0;
@@ -243,14 +237,14 @@ y[n] = in0 + a1 * sin( y[n1] ) + a2 * cos( y[n5] );
 out0 = y[n] * 0.1;
 ").send;
 
-a = Ndef(\radio, {
+a = Ndef(\rr, {
 	var radius = [1, 1.001] * \radius.kr(0.9777,spec:[0.7,1.0]);
 	var freq = \freq.kr(1, spec:[0.1,5000.0]);
 	var out = DynGen.ar(
 		numOutputs:1,
 //		inputs: Impulse.ar(40, mul:10 ),
 //		inputs: SinOsc.ar(500, mul:1 ),
-		script: \radio,
+		script: \rr,
 		params: [
 			\r, radius,
 			\f, freq,
@@ -282,8 +276,6 @@ a.set( \radius, 0.96, \freq, 6555);
 
 
 (
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-// cracklin fire
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 DynGenDef(\fire, "
 @init
@@ -326,8 +318,6 @@ a = Ndef(\iirfire, {
 
 
 (
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-// drone
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 DynGenDef(\drone, "
 @init
@@ -377,8 +367,6 @@ a.set( \radius, 0.967);
 a.set( \radius, 0.968);
 
 (
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-// sento le voci
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 DynGenDef(\sentolevoci, "
 @init
@@ -531,8 +519,6 @@ a = Ndef(\interf, {
 )
 
 (
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-// digital bagpipes
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 DynGenDef(\allin, "
 @init
@@ -770,7 +756,6 @@ SynthDef(\nlfilt3, {
 )
 (
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-// drony
 SynthDef(\nlfilt4, {
 	var out = DynGen.ar(
 		numOutputs:2,
