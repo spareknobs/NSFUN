@@ -109,3 +109,20 @@ Arguments: `in` (the initial value `x`, audio rate), `in2` (the parameter `r`, a
 
 See `sc/` for some examples, or the relative help and test files in each plugin folder
 
+## Web Audio Demos
+
+The `webaudio/` folder contains browser versions of two of the algorithms, built on the Web Audio API with AudioWorklets and no dependencies:
+
+- `nliir.html`: the NLIIR "bended" IIR oscillator, with a scope and preset recall.
+- `rsgen.html`: the RSGen recurrent sequence generator, with an index-position meter and preset recall.
+
+They are published with GitHub Pages at https://spareknobs.github.io/NSFUN/ (deployed by `.github/workflows/pages.yml` on each push to `main` that touches `webaudio/`). Click Play on a page to start audio.
+
+To run them locally, AudioWorklets need a web server (they do not load from `file://`):
+
+```
+cd webaudio
+python3 -m http.server 8000
+```
+
+Then open `http://localhost:8000/`. When served from `localhost`, the pages also show the preset authoring controls (save, delete, export JSON). Exported presets go in `webaudio/nliir-presets.json` and `webaudio/rsgen-presets.json`.
