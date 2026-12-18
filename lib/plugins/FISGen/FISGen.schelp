@@ -5,9 +5,10 @@ categories:: UGens>TODO
 
 description::
 
-Functional Iteration Synthesis
+Functional Iteration Synthesis, after Agostino Di Scipio.
 
-Inspired by Agostino Di Scipio
+In the original version, the sin() nonlinear map was used.
+I have extended the algorithm by allowing for other maps, e.g. tanh or logistic.
 
 References:
 
