@@ -1,0 +1,19 @@
+{
+  "presets": {
+    "default": {
+      "mode": 0,
+      "r": 0.999,
+      "freq": 10,
+      "function": 3,
+      "m1": 1,
+      "m2": 2,
+      "f1": 0,
+      "f2": 1,
+      "excite": 0,
+      "inGain": 0.5,
+      "impulseRate": 2.079,
+      "g": 0,
+      "amp": 0.3
+    }
+  }
+}

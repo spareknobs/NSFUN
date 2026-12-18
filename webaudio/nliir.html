@@ -700,7 +700,8 @@
     // ============================================================
 
     // >>> Flip this to false before committing/deploying. <<<
-    const AUTHORING = true;
+    // Authoring tools show only when served locally; the public site hides them.
+    const AUTHORING = ["localhost", "127.0.0.1", ""].includes(location.hostname);
 
     // Where the preset file lives (same folder as this page).
     const PRESET_FILE = "nliir-presets.json";

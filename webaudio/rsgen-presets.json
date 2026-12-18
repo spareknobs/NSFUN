@@ -1,0 +1,74 @@
+{
+  "presets": {
+    "metallic": {
+      "dur": 5,
+      "a": 7.601,
+      "ival": 3.045,
+      "loop": 0,
+      "drive": 0,
+      "driveRate": 0.2,
+      "tame": 1,
+      "amp": 0.5
+    },
+    "pulses": {
+      "dur": 8,
+      "a": 6.908,
+      "ival": 3.219,
+      "loop": 0,
+      "drive": 0,
+      "driveRate": 0.2,
+      "tame": 1,
+      "amp": 0.5
+    },
+    "buzzes": {
+      "dur": 8,
+      "a": 7.013,
+      "ival": 5.352,
+      "loop": 0,
+      "drive": 0,
+      "driveRate": 0.2,
+      "tame": 1,
+      "amp": 0.5
+    },
+    "blips": {
+      "dur": 6,
+      "a": 8.623,
+      "ival": 7.601,
+      "loop": 0,
+      "drive": 0,
+      "driveRate": 0.2,
+      "tame": 1,
+      "amp": 0.5
+    },
+    "blops": {
+      "dur": 10,
+      "a": 9.393,
+      "ival": 6.908,
+      "loop": 0,
+      "drive": 0,
+      "driveRate": 0.2,
+      "tame": 1,
+      "amp": 0.5
+    },
+    "blopsLoop": {
+      "dur": 3,
+      "a": 9.393,
+      "ival": 6.908,
+      "loop": 1,
+      "drive": 0,
+      "driveRate": 0.2,
+      "tame": 1,
+      "amp": 0.5
+    },
+    "blips3Loop": {
+      "dur": 10,
+      "a": 8.959,
+      "ival": 7.707,
+      "loop": 1,
+      "drive": 0,
+      "driveRate": 0.2,
+      "tame": 1,
+      "amp": 0.5
+    }
+  }
+}

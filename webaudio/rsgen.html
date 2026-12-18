@@ -504,7 +504,8 @@
     // ============================================================
 
     // >>> Flip to false before committing/deploying. <<<
-    const AUTHORING = true;
+    // Authoring tools show only when served locally; the public site hides them.
+    const AUTHORING = ["localhost", "127.0.0.1", ""].includes(location.hostname);
 
     const PRESET_FILE = "rsgen-presets.json";
     const PRESET_STORE = "rsgen.presets.v1";
