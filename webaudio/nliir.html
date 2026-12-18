@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Web Audio: NLIIR (Nonlinear IIR) synth</title>
+
+  <style>
+    /* ---- Dark theme, white text ---- */
+    :root {
+      --bg: #0b1021;        /* page background */
+      --panel: #151b30;     /* raised panel background */
+      --text: #f4f6fb;      /* primary text */
+      --muted: #9aa4c4;     /* secondary text */
+      --accent: #a78bfa;    /* purple accent (matches the scope trace) */
+      --border: #2a3350;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      /* Base font ~2/3 of the previous size. Because the layout uses
+         rem/em units throughout, shrinking this scales the whole UI. */
+      font-size: 0.72rem;
+      font-family: system-ui, -apple-system, sans-serif;
+      margin: 0;
+      padding: 24px;
+      background: var(--bg);
+      color: var(--text);
+      /* Center the whole thing horizontally AND vertically in the window. */
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ---- Horizontal layout ----
+       Two columns side by side: a wide left column with the title,
+       description and scope, and a right column holding the controls.
+       flex-wrap lets it stack gracefully on narrow screens. */
+    .layout {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 22px;
+      align-items: flex-start;
+      justify-content: center;
+      max-width: 820px;   /* ~2/3 of the previous 1200px */
+    }
+    .left  { flex: 1 1 340px; min-width: 260px; }
+    .right { flex: 1 1 260px; min-width: 240px; }
+
+    /* Sizes in em so they scale with the reduced body font-size. */
+    h1 { font-size: 1.9em; margin-top: 0; }
+    .desc { color: var(--muted); line-height: 1.5; font-size: 1.15em; }
+    code { color: var(--accent); }
+
+    .note, .warn {
+      padding: 9px 12px;
+      font-size: 1.1em;
+      border-radius: 6px;
+      line-height: 1.45;
+    }
+    .note {
+      background: rgba(245, 158, 11, 0.12);
+      border-left: 4px solid #f59e0b;
+    }
+    .warn {
+      background: rgba(220, 38, 38, 0.14);
+      border-left: 4px solid #f87171;
+    }
+
+    /* Controls arranged as a responsive grid inside the right panel. */
+    .controls {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 18px 22px;
+    }
+    .control { margin: 0; }
+    .control label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 600;
+      font-size: 1.2em;
+    }
+    .control input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent); /* themed slider on modern browsers */
+    }
+    .control select {
+      width: 100%;
+      font-size: 1.25em;
+      padding: 6px 8px;
+      background: #0f1428;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+    .value { font-weight: 400; color: var(--accent); }
+
+    button {
+      font-size: 1.35em;
+      padding: 9px 22px;
+      border: none;
+      border-radius: 6px;
+      background: var(--accent);
+      color: #1a1030;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { filter: brightness(1.1); }
+    button.playing { background: #f87171; color: #2a0d0d; }
+
+    canvas {
+      width: 100%;
+      height: 150px;   /* ~2/3 of the previous 220px */
+      background: #070a16;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-top: 14px;
+      display: block;
+    }
+
+    .transport { margin-top: 16px; }
+
+    /* ---- Presets panel ---- */
+    .presets { margin-top: 16px; }
+    .preset-recall { display: flex; align-items: center; gap: 10px; }
+    .preset-recall label { font-weight: 600; font-size: 1.2em; }
+    .preset-recall select {
+      flex: 1;
+      font-size: 1.2em;
+      padding: 6px 8px;
+      background: #0f1428;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+    .preset-author {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+    .preset-author input[type="text"] {
+      font-size: 1.1em;
+      padding: 6px 8px;
+      background: #0f1428;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      flex: 1;
+      min-width: 120px;
+    }
+    button.secondary {
+      font-size: 1.1em;
+      padding: 7px 12px;
+      background: #2a3350;
+      color: var(--text);
+      font-weight: 500;
+    }
+    .preset-status { font-size: 1.05em; color: var(--muted); width: 100%; }
+
+    /* Live equation readout: monospace so numbers line up as they change. */
+    .equation {
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: #070a16;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 1.25em;
+      color: var(--accent);
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="layout">
+
+    <!-- ===== LEFT COLUMN: title, description, scope, transport ===== -->
+    <div class="left">
+      <h1>NLIIR &mdash; Nonlinear IIR</h1>
+      <p class="desc">
+        A 2nd-order IIR
+        whose feedback runs through a nonlinear map, giving a resonator that
+        can ring, distort, and tip into chaotic behaviour. Core recurrence:
+        <code>y = x + f(a1&middot;y1 + a2&middot;y2)</code>, with
+        <code>a1 = 2r&middot;cos(w)</code>, <code>a2 = &minus;r&sup2;</code>,
+        <code>w = 2&pi;&middot;freq/sr</code>.
+      </p>
+
+      <p class="warn">
+        This instrument is intentionally unstable: high <strong>r</strong> and the
+        <strong>tan</strong> map can get loud fast. Start with amplitude low.
+      </p>
+
+      <canvas id="scope" width="800" height="280"></canvas>
+
+      <!-- Live readout of the running IIR equation with the current
+           coefficients substituted in. Updated whenever r, freq, or the
+           nonlinear function changes. -->
+      <div id="equation" class="equation">y = x + tan(a1&middot;y1 + a2&middot;y2)</div>
+
+      <div class="transport">
+        <button id="toggle">Play</button>
+      </div>
+
+      <!-- ===== Presets =====
+           Recall (the dropdown) is always available: it is populated
+           from nliir-presets.json fetched on load. The authoring row
+           (save / delete / export) is only shown when AUTHORING = true
+           in the script. Design presets with authoring on, Export the
+           JSON into this folder, commit it, then ship with authoring off. -->
+      <div class="presets">
+        <div class="preset-recall">
+          <label for="presetSelect">preset</label>
+          <select id="presetSelect">
+            <option value="">— select —</option>
+          </select>
+        </div>
+
+        <div class="preset-author" id="presetAuthor" hidden>
+          <input type="text" id="presetName" placeholder="preset name" />
+          <button id="presetSave" class="secondary">Save</button>
+          <button id="presetDelete" class="secondary">Delete</button>
+          <button id="presetExport" class="secondary">Export JSON</button>
+          <span id="presetStatus" class="preset-status"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== RIGHT COLUMN: controls grid ===== -->
+    <div class="right">
+      <div class="controls">
+
+        <!-- mode: which recurrence runs. Direct = original NLIIR;
+             delayline = the 512-sample delay form with m1/m2 taps and
+             mixed sin/cos nonlinearities. -->
+        <div class="control">
+          <label for="mode">equation mode</label>
+          <select id="mode">
+            <option value="0" selected>direct &ndash; f(a1&middot;y1 + a2&middot;y2)</option>
+            <option value="1">delayline &ndash; a1&middot;sin(y[n-m1]) + a2&middot;cos(y[n-m2])</option>
+          </select>
+        </div>
+
+        <!-- ===== UGen arguments ===== -->
+
+        <!-- r: pole radius. SC default 0.999, restricted to [0.5, 1.0]. -->
+        <div class="control">
+          <label for="r">
+            r (pole radius): <span class="value" id="rValue">0.999</span>
+          </label>
+          <input type="range" id="r" min="0.7" max="1.0" value="0.999" step="0.001" />
+        </div>
+
+        <!-- freq: recurrence frequency. SC default 10, C++ clips [0,100]. -->
+        <div class="control">
+          <label for="freq">
+            freq: <span class="value" id="freqValue">10</span> Hz
+          </label>
+          <input type="range" id="freq" min="0" max="1000" value="10" step="0.1" />
+        </div>
+
+        <!-- function: nonlinear map selector. Original C++ always used
+             tan(), so tan is the default here. -->
+        <div class="control">
+          <label for="function">nonlinear map (function)</label>
+          <select id="function">
+            <option value="0">0 &ndash; sine</option>
+            <option value="1">1 &ndash; cos</option>
+            <option value="2">2 &ndash; tanh</option>
+            <option value="3" selected>3 &ndash; tan (original)</option>
+          </select>
+        </div>
+
+        <!-- m1 / m2: delay-tap lengths (samples), used in delayline mode.
+             Range 0..512. m1=1, m2=2 approximates the direct-form spacing. -->
+        <div class="control">
+          <label for="m1">
+            m1 (delay 1): <span class="value" id="m1Value">1</span> smp
+          </label>
+          <input type="range" id="m1" min="0" max="512" value="1" step="1" />
+        </div>
+
+        <div class="control">
+          <label for="m2">
+            m2 (delay 2): <span class="value" id="m2Value">2</span> smp
+          </label>
+          <input type="range" id="m2" min="0" max="512" value="2" step="1" />
+        </div>
+
+        <!-- f1 / f2: nonlinearity applied to each delayline term, so the
+             equation can be composed (sin/cos, sin/tan, tanh/sin, ...).
+             Delayline mode only. Defaults sin/cos = original. -->
+        <div class="control">
+          <label for="f1">term 1 map: a1&middot;f1(y[n-m1])</label>
+          <select id="f1">
+            <option value="0" selected>sin</option>
+            <option value="1">cos</option>
+            <option value="2">tanh</option>
+            <option value="3">tan</option>
+          </select>
+        </div>
+
+        <div class="control">
+          <label for="f2">term 2 map: a2&middot;f2(y[n-m2])</label>
+          <select id="f2">
+            <option value="0">sin</option>
+            <option value="1" selected>cos</option>
+            <option value="2">tanh</option>
+            <option value="3">tan</option>
+          </select>
+        </div>
+
+        <!-- ===== Excitation (stands in for the UGen `in` bus) ===== -->
+
+        <div class="control">
+          <label for="excite">excitation source (in)</label>
+          <select id="excite">
+            <option value="0" selected>impulse train</option>
+            <option value="1">white noise</option>
+            <option value="2">silence (self-oscillate)</option>
+          </select>
+        </div>
+
+        <div class="control">
+          <label for="inGain">
+            input gain: <span class="value" id="inGainValue">0.50</span>
+          </label>
+          <input type="range" id="inGain" min="0" max="2" value="0.5" step="0.01" />
+        </div>
+
+        <!-- impulse rate: impulses/sec in impulse-train mode. Log slider
+             (stores ln(rate)) so the low end has fine resolution.
+             Range 0.1 .. 20 Hz; default 8. -->
+        <div class="control">
+          <label for="impulseRate">
+            impulse rate: <span class="value" id="impulseRateValue">8.0</span> Hz
+          </label>
+          <input type="range" id="impulseRate" min="-2.303" max="2.996" value="2.079" step="0.001" />
+        </div>
+
+        <!-- g: output clipping threshold.  out = clip(y, -g, +g) / g.
+             Wide range for variable density: small g = hard clip / dense,
+             large g = clean. The slider is exponential (see JS) so the low
+             end, where the character changes most, has fine resolution. -->
+        <div class="control">
+          <label for="g">
+            g (clip / density): <span class="value" id="gValue">1.000</span>
+          </label>
+          <input type="range" id="g" min="-4" max="9.9" value="0" step="0.01" />
+        </div>
+
+        <!-- Output amplitude (safety / mixing; not a UGen arg). -->
+        <div class="control">
+          <label for="amp">
+            amplitude (out): <span class="value" id="ampValue">0.30</span>
+          </label>
+          <input type="range" id="amp" min="0" max="1" value="0.3" step="0.01" />
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // ============================================================
+    //  MAIN-THREAD CODE
+    //  UI + audio graph. The DSP lives in nliir-processor.js.
+    // ============================================================
+
+    let audioCtx = null;
+    let nliirNode = null;   // our custom AudioWorkletNode
+    let analyser = null;    // taps the signal for the scope
+    let scopeData = null;   // reusable sample buffer
+    let animationId = null; // requestAnimationFrame handle
+    let isPlaying = false;
+    let moduleLoaded = false;
+
+    const toggleBtn = document.getElementById("toggle");
+
+    // Sliders / selects, matching the UGen args + excitation controls.
+    const modeSel      = document.getElementById("mode");
+    const rSlider      = document.getElementById("r");
+    const freqSlider   = document.getElementById("freq");
+    const functionSel  = document.getElementById("function");
+    const m1Slider     = document.getElementById("m1");
+    const m2Slider     = document.getElementById("m2");
+    const f1Sel        = document.getElementById("f1");
+    const f2Sel        = document.getElementById("f2");
+    const exciteSel    = document.getElementById("excite");
+    const inGainSlider = document.getElementById("inGain");
+    const impulseRateSlider = document.getElementById("impulseRate");
+    const gSlider      = document.getElementById("g");
+    const ampSlider    = document.getElementById("amp");
+
+    const rValue      = document.getElementById("rValue");
+    const freqValue   = document.getElementById("freqValue");
+    const m1Value     = document.getElementById("m1Value");
+    const m2Value     = document.getElementById("m2Value");
+    const inGainValue = document.getElementById("inGainValue");
+    const impulseRateValue = document.getElementById("impulseRateValue");
+    const gValue      = document.getElementById("gValue");
+    const ampValue    = document.getElementById("ampValue");
+
+    // The g slider stores ln(g); convert to the actual g value.
+    // Range: exp(-4) ~= 0.018  ...  exp(9.9) ~= 19930.
+    const gFromSlider = () => Math.exp(parseFloat(gSlider.value));
+
+    // The impulse-rate slider also stores ln(rate). Range 0.1 .. 20 Hz.
+    const rateFromSlider = () => Math.exp(parseFloat(impulseRateSlider.value));
+
+    const canvas = document.getElementById("scope");
+    const canvasCtx = canvas.getContext("2d");
+
+    const equationDiv = document.getElementById("equation");
+
+    // Human-readable names for the nonlinear map (indexed by function id).
+    const FUNCTION_NAMES = ["sin", "cos", "tanh", "tan"];
+
+    // Rebuild the equation readout from the current r / freq / function.
+    // Mirrors the math in the worklet: w = 2*pi*freq/sr, a1 = 2r*cos(w),
+    // a2 = -r^2. We use the AudioContext sample rate when it exists,
+    // otherwise a sensible default so the display works before Play.
+    function updateEquation() {
+      const r = parseFloat(rSlider.value);
+      const freq = parseFloat(freqSlider.value);
+      const fun = parseInt(functionSel.value, 10);
+      const mode = parseInt(modeSel.value, 10);
+      const sr = audioCtx ? audioCtx.sampleRate : 44100;
+
+      const w = (2 * Math.PI * freq) / sr;
+      const a1 = 2 * r * Math.cos(w);
+      const a2 = -(r * r);
+      // a2 is always negative, so render it as a subtraction for clarity.
+      const A1 = a1.toFixed(4);
+      const A2 = Math.abs(a2).toFixed(4);
+
+      if (mode === 1) {
+        // Delayline form: per-term nonlinearities, taps at m1/m2.
+        const m1 = parseInt(m1Slider.value, 10);
+        const m2 = parseInt(m2Slider.value, 10);
+        const g1 = FUNCTION_NAMES[parseInt(f1Sel.value, 10)] || "sin";
+        const g2 = FUNCTION_NAMES[parseInt(f2Sel.value, 10)] || "cos";
+        equationDiv.textContent =
+          `y[n] = x + ${A1}\u00B7${g1}(y[n\u2212${m1}]) \u2212 ${A2}\u00B7${g2}(y[n\u2212${m2}])`;
+      } else {
+        // Direct form: one selectable nonlinearity on (a1*y1 + a2*y2).
+        const f = FUNCTION_NAMES[fun] || "tan";
+        equationDiv.textContent =
+          `y = x + ${f}(${A1}\u00B7y1 \u2212 ${A2}\u00B7y2)`;
+      }
+    }
+
+    // Small helper: set an AudioParam if the node exists.
+    function setParam(name, value) {
+      if (nliirNode) nliirNode.parameters.get(name).value = value;
+    }
+
+    // Ask the worklet to re-seed the self-oscillation (a "pluck").
+    // Sent via the node's message port. Called when a control GESTURE
+    // ENDS (the "change" event), not continuously while dragging, so
+    // one edit = one clean re-trigger.
+    function trigger() {
+      if (nliirNode) nliirNode.port.postMessage({ type: "trigger" });
+    }
+
+    // ------------------------------------------------------------
+    //  START
+    // ------------------------------------------------------------
+    async function startTone() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === "suspended") {
+        await audioCtx.resume();
+      }
+
+      if (!moduleLoaded) {
+        await audioCtx.audioWorklet.addModule("nliir-processor.js");
+        moduleLoaded = true;
+      }
+
+      // Instantiate. Name must match registerProcessor("nliir", ...).
+      nliirNode = new AudioWorkletNode(audioCtx, "nliir");
+
+      // Push all current control values into the node's AudioParams.
+      setParam("mode",      parseInt(modeSel.value, 10));
+      setParam("r",         parseFloat(rSlider.value));
+      setParam("freq",      parseFloat(freqSlider.value));
+      setParam("function",  parseInt(functionSel.value, 10));
+      setParam("m1",        parseFloat(m1Slider.value));
+      setParam("m2",        parseFloat(m2Slider.value));
+      setParam("f1",        parseInt(f1Sel.value, 10));
+      setParam("f2",        parseInt(f2Sel.value, 10));
+      setParam("excite",    parseInt(exciteSel.value, 10));
+      setParam("inGain",    parseFloat(inGainSlider.value));
+      setParam("impulseRate", rateFromSlider());
+      setParam("g",         gFromSlider());
+      setParam("amplitude", parseFloat(ampSlider.value));
+
+      // Analyser for the scope: nliir -> analyser -> speakers.
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 2048;
+      scopeData = new Uint8Array(analyser.fftSize);
+
+      nliirNode.connect(analyser);
+      analyser.connect(audioCtx.destination);
+
+      // Now that the real sample rate is known, refresh the readout.
+      updateEquation();
+
+      isPlaying = true;
+      toggleBtn.textContent = "Stop";
+      toggleBtn.classList.add("playing");
+
+      drawScope();
+    }
+
+    // ------------------------------------------------------------
+    //  STOP
+    // ------------------------------------------------------------
+    function stopTone() {
+      if (animationId !== null) {
+        cancelAnimationFrame(animationId);
+        animationId = null;
+      }
+      if (nliirNode) { nliirNode.disconnect(); nliirNode = null; }
+      if (analyser)  { analyser.disconnect();  analyser = null; }
+      isPlaying = false;
+      toggleBtn.textContent = "Play";
+      toggleBtn.classList.remove("playing");
+      canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    toggleBtn.addEventListener("click", async () => {
+      if (isPlaying) {
+        stopTone();
+      } else {
+        toggleBtn.disabled = true;
+        await startTone();
+        toggleBtn.disabled = false;
+      }
+    });
+
+    // ------------------------------------------------------------
+    //  CONTROLS -> AudioParams (real-time)
+    // ------------------------------------------------------------
+    // r, freq and function DEFINE the oscillation, so editing one
+    // re-plucks it. "input" updates the live value + AudioParam while
+    // dragging; "change" (fired on mouse-up / gesture end) sends the
+    // single re-trigger.
+    rSlider.addEventListener("input", () => {
+      const v = parseFloat(rSlider.value);
+      rValue.textContent = v.toFixed(3);
+      setParam("r", v);
+      updateEquation();
+    });
+    rSlider.addEventListener("change", trigger);
+
+    freqSlider.addEventListener("input", () => {
+      const v = parseFloat(freqSlider.value);
+      freqValue.textContent = v;
+      setParam("freq", v);
+      updateEquation();
+    });
+    freqSlider.addEventListener("change", trigger);
+
+    functionSel.addEventListener("change", () => {
+      setParam("function", parseInt(functionSel.value, 10));
+      updateEquation();
+      trigger(); // selecting a new map also re-plucks
+    });
+
+    modeSel.addEventListener("change", () => {
+      setParam("mode", parseInt(modeSel.value, 10));
+      updateEquation();
+      trigger(); // switching equation re-plucks
+    });
+
+    // m1 / m2 apply in delayline mode. "input" updates live value +
+    // AudioParam while dragging; "change" (gesture end) sends the pluck.
+    m1Slider.addEventListener("input", () => {
+      const v = parseInt(m1Slider.value, 10);
+      m1Value.textContent = v;
+      setParam("m1", v);
+      updateEquation();
+    });
+    m1Slider.addEventListener("change", trigger);
+
+    m2Slider.addEventListener("input", () => {
+      const v = parseInt(m2Slider.value, 10);
+      m2Value.textContent = v;
+      setParam("m2", v);
+      updateEquation();
+    });
+    m2Slider.addEventListener("change", trigger);
+
+    f1Sel.addEventListener("change", () => {
+      setParam("f1", parseInt(f1Sel.value, 10));
+      updateEquation();
+      trigger();
+    });
+    f2Sel.addEventListener("change", () => {
+      setParam("f2", parseInt(f2Sel.value, 10));
+      updateEquation();
+      trigger();
+    });
+    exciteSel.addEventListener("change", () => {
+      const mode = parseInt(exciteSel.value, 10);
+      setParam("excite", mode);
+      // Switching into silence/self-oscillate mode: pluck once so it
+      // starts audibly instead of sitting at rest.
+      if (mode === 2) trigger();
+    });
+    inGainSlider.addEventListener("input", () => {
+      const v = parseFloat(inGainSlider.value);
+      inGainValue.textContent = v.toFixed(2);
+      setParam("inGain", v);
+    });
+    impulseRateSlider.addEventListener("input", () => {
+      const v = rateFromSlider();
+      impulseRateValue.textContent = v.toFixed(1);
+      setParam("impulseRate", v);
+    });
+    gSlider.addEventListener("input", () => {
+      const v = gFromSlider();
+      gValue.textContent = v.toFixed(3);
+      setParam("g", v);
+    });
+    ampSlider.addEventListener("input", () => {
+      const v = parseFloat(ampSlider.value);
+      ampValue.textContent = v.toFixed(2);
+      setParam("amplitude", v);
+    });
+
+    // ------------------------------------------------------------
+    //  SCOPE (same technique as resonator.html)
+    // ------------------------------------------------------------
+    function drawScope() {
+      animationId = requestAnimationFrame(drawScope);
+      if (!analyser) return;
+
+      analyser.getByteTimeDomainData(scopeData);
+
+      const w = canvas.width;
+      const h = canvas.height;
+
+      canvasCtx.fillStyle = "#0b1021";
+      canvasCtx.fillRect(0, 0, w, h);
+
+      canvasCtx.strokeStyle = "rgba(255,255,255,0.15)";
+      canvasCtx.lineWidth = 1;
+      canvasCtx.beginPath();
+      canvasCtx.moveTo(0, h / 2);
+      canvasCtx.lineTo(w, h / 2);
+      canvasCtx.stroke();
+
+      canvasCtx.strokeStyle = "#a78bfa";
+      canvasCtx.lineWidth = 2;
+      canvasCtx.beginPath();
+
+      const n = scopeData.length;
+      const sliceWidth = w / n;
+      let x = 0;
+      for (let i = 0; i < n; i++) {
+        const v = scopeData[i] / 128.0;
+        const y = (v * h) / 2;
+        if (i === 0) canvasCtx.moveTo(x, y);
+        else canvasCtx.lineTo(x, y);
+        x += sliceWidth;
+      }
+      canvasCtx.stroke();
+    }
+
+    // ============================================================
+    //  PRESETS: save / recall, backed by nliir-presets.json
+    // ------------------------------------------------------------
+    //  WORKFLOW
+    //    1. Design with AUTHORING = true. Save presets (kept in the
+    //       browser), then click "Export JSON" to download
+    //       nliir-presets.json. Drop that file into this folder.
+    //    2. Commit nliir-presets.json to your server.
+    //    3. Ship with AUTHORING = false: the save/delete/export row is
+    //       hidden and only the recall dropdown remains.
+    //
+    //  The dropdown is always filled from nliir-presets.json on load, so
+    //  recall works identically locally and on the deployed site.
+    // ============================================================
+
+    // >>> Flip this to false before committing/deploying. <<<
+    const AUTHORING = true;
+
+    // Where the preset file lives (same folder as this page).
+    const PRESET_FILE = "nliir-presets.json";
+    // localStorage key for in-browser working copies while authoring.
+    const PRESET_STORE = "nliir.presets.v1";
+
+    // Every control that defines a preset, with how to read/write it.
+    // We store RAW slider positions (including the log-scaled g and
+    // impulseRate sliders) so load/save round-trips exactly with the UI.
+    const CONTROLS = [
+      { key: "mode",        el: modeSel,            kind: "int"   },
+      { key: "r",           el: rSlider,            kind: "float" },
+      { key: "freq",        el: freqSlider,         kind: "float" },
+      { key: "function",    el: functionSel,        kind: "int"   },
+      { key: "m1",          el: m1Slider,           kind: "int"   },
+      { key: "m2",          el: m2Slider,           kind: "int"   },
+      { key: "f1",          el: f1Sel,              kind: "int"   },
+      { key: "f2",          el: f2Sel,              kind: "int"   },
+      { key: "excite",      el: exciteSel,          kind: "int"   },
+      { key: "inGain",      el: inGainSlider,       kind: "float" },
+      { key: "impulseRate", el: impulseRateSlider,  kind: "float" }, // raw ln() position
+      { key: "g",           el: gSlider,            kind: "float" }, // raw ln() position
+      { key: "amp",         el: ampSlider,          kind: "float" },
+    ];
+
+    const presetSelect = document.getElementById("presetSelect");
+    const presetAuthor = document.getElementById("presetAuthor");
+    const presetName   = document.getElementById("presetName");
+    const presetSaveBtn   = document.getElementById("presetSave");
+    const presetDeleteBtn = document.getElementById("presetDelete");
+    const presetExportBtn = document.getElementById("presetExport");
+    const presetStatus = document.getElementById("presetStatus");
+
+    // In-memory map of { name -> { key: value, ... } }.
+    let presets = {};
+
+    // Read the current state of all controls into a plain object.
+    function collectPreset() {
+      const p = {};
+      for (const c of CONTROLS) {
+        const raw = c.el.value;
+        p[c.key] = c.kind === "int" ? parseInt(raw, 10) : parseFloat(raw);
+      }
+      return p;
+    }
+
+    // Apply a preset object to the UI, AudioParams, readouts, equation.
+    // We set each slider/select value then dispatch its "input"/"change"
+    // event so the existing handlers do all the downstream work.
+    function applyPreset(p) {
+      if (!p) return;
+      for (const c of CONTROLS) {
+        if (!(c.key in p)) continue;              // tolerate missing keys
+        c.el.value = p[c.key];
+        const evt = (c.el.tagName === "SELECT") ? "change" : "input";
+        c.el.dispatchEvent(new Event(evt));
+      }
+      updateEquation();
+      trigger(); // re-pluck so the recalled sound is audible immediately
+    }
+
+    // Rebuild the dropdown options from the presets map.
+    function refreshPresetDropdown(selectName) {
+      const names = Object.keys(presets).sort((a, b) => a.localeCompare(b));
+      presetSelect.innerHTML = '<option value="">— select —</option>' +
+        names.map((n) => `<option value="${n}">${n}</option>`).join("");
+      if (selectName && presets[selectName]) presetSelect.value = selectName;
+    }
+
+    function setStatus(msg) {
+      presetStatus.textContent = msg;
+      if (msg) setTimeout(() => { if (presetStatus.textContent === msg) presetStatus.textContent = ""; }, 4000);
+    }
+
+    // Load presets.json (source of truth) and, while authoring, merge any
+    // locally-saved working copies on top so unsaved designs survive reloads.
+    async function loadPresets() {
+      let fromFile = {};
+      try {
+        const res = await fetch(PRESET_FILE, { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          // Accept either { presets: {...} } or a bare { name: {...} } map.
+          fromFile = data.presets || data || {};
+        }
+      } catch (e) {
+        // No file yet is fine (especially before the first Export).
+        console.info("No " + PRESET_FILE + " loaded:", e.message);
+      }
+
+      presets = { ...fromFile };
+
+      if (AUTHORING) {
+        try {
+          const local = JSON.parse(localStorage.getItem(PRESET_STORE) || "{}");
+          presets = { ...presets, ...local };
+        } catch (_) { /* ignore malformed localStorage */ }
+      }
+
+      refreshPresetDropdown();
+    }
+
+    // Recall: apply the chosen preset.
+    presetSelect.addEventListener("change", () => {
+      const name = presetSelect.value;
+      if (name && presets[name]) {
+        if (AUTHORING) presetName.value = name; // convenient for re-saving
+        applyPreset(presets[name]);
+      }
+    });
+
+    // ---- Authoring-only wiring ----
+    if (AUTHORING) {
+      presetAuthor.hidden = false;
+
+      const persistLocal = () => {
+        try { localStorage.setItem(PRESET_STORE, JSON.stringify(presets)); }
+        catch (_) { /* storage full / disabled — Export still works */ }
+      };
+
+      presetSaveBtn.addEventListener("click", () => {
+        const name = (presetName.value || "").trim();
+        if (!name) { setStatus("Enter a name first."); return; }
+        presets[name] = collectPreset();
+        persistLocal();
+        refreshPresetDropdown(name);
+        setStatus(`Saved "${name}". Export to write ${PRESET_FILE}.`);
+      });
+
+      presetDeleteBtn.addEventListener("click", () => {
+        const name = presetSelect.value || (presetName.value || "").trim();
+        if (!name || !presets[name]) { setStatus("Select a preset to delete."); return; }
+        delete presets[name];
+        persistLocal();
+        refreshPresetDropdown();
+        setStatus(`Deleted "${name}". Export to update ${PRESET_FILE}.`);
+      });
+
+      presetExportBtn.addEventListener("click", () => {
+        // Wrap in { presets: {...} } for a self-describing file.
+        const json = JSON.stringify({ presets }, null, 2);
+        const blob = new Blob([json], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = PRESET_FILE;
+        a.click();
+        URL.revokeObjectURL(url);
+        setStatus(`Downloaded ${PRESET_FILE} — move it into this folder.`);
+      });
+    }
+
+    // Populate the equation readout on page load (before Play).
+    updateEquation();
+
+    // Load presets after everything is defined.
+    loadPresets();
+  </script>
+</body>
+</html>
