@@ -113,10 +113,13 @@ See `sc/` for some examples, or the relative help and test files in each plugin 
 
 The `webaudio/` folder contains browser versions of two of the algorithms, built on the Web Audio API with AudioWorklets and no dependencies:
 
-- `nliir.html`: the NLIIR "bended" IIR oscillator, with a scope and preset recall.
+- `nliir.html`: the NLIIR "bended" IIR oscillator, with a scope and preset recall:
+  https://spareknobs.github.io/NSFUN/nliir.html
+  
 - `rsgen.html`: the RSGen recurrent sequence generator, with an index-position meter and preset recall.
-
-They are published with GitHub Pages at https://spareknobs.github.io/NSFUN/ (deployed by `.github/workflows/pages.yml` on each push to `main` that touches `webaudio/`). Click Play on a page to start audio.
+  https://spareknobs.github.io/NSFUN/rsgen.html
+  
+You can access them from the menu page at: https://spareknobs.github.io/NSFUN/ Click Play on a page to start audio.
 
 To run them locally, AudioWorklets need a web server (they do not load from `file://`):
 
