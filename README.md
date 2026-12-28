@@ -62,7 +62,7 @@ Other arguments: `in` (excitation, audio rate; use `DC.ar` for constants), `g` (
 }.play;
 ```
 
-### RSGen - recurrent sequence generator
+### RSGen - recursive sequence generator
 
 Generates audio by iterating a self-indexing recurrence over a buffer of `M = sampleRate * dur` samples (capped at 10 s):
 
