@@ -129,3 +129,12 @@ python3 -m http.server 8000
 ```
 
 Then open `http://localhost:8000/`. When served from `localhost`, the pages also show the preset authoring controls (save, delete, export JSON). Exported presets go in `webaudio/nliir-presets.json` and `webaudio/rsgen-presets.json`.
+
+
+## AI Disclosure
+
+This repository uses some **AI-assisted development**.
+
+- **Scope:** Code refactoring and assistance in debugging and testing. Porting of C++ code to WebAudio. Review and rewrite parts of the documentation for clarity and grammar
+- **Tools / models:** `Kiro` 
+  
