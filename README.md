@@ -1,9 +1,9 @@
-NSFUN - A library for sound synthesis, written for the Supercollider Language
+NSFUN - A collection of algorithms for sound synthesis, (mostly) written for the Supercollider Language
 
 This repository stems from the research project: *From Sonology’s Heritage to Future Pedagogies: Non-standard, Unconventional, ‘Heretical’ Sound Synthesis in Computer Music Education*
 , Lectorate "Music, Information & Society", Royal Conservatory in The Hague.
 
-More info here: ...
+More info here: [link]
 
 ## Building the UGens
 
