@@ -1,12 +1,15 @@
 (
 /*******************************************************************
-A program for composing sound, inspired by
-Koenig's Sound Synthesis Program (SSP).
-It stores the sounds into a pool, then cuts the pool
-into chunks and joins the chunks into longer segments.
-Keyboard controls drive the program.
-A small window ("keycatcher") must have focus to receive keys,
-and the menus and prompts print in the post window.
+S-COMP is an experiment inspired by the SSP workflow. The goal was to build a computer-assisted sound composition program that treats limitation as a creative resource, designed around three constraints:
+
+- **Conversational:** Enforces a sequence of steps with iterative back-and-forth.
+
+- **Semi-offline:** Excludes real-time sound synthesis and live knob tweaking.
+
+- **SuperCollider-based:** Keeps the setup simple by reusing an environment students already know.
+
+
+Following the original SSP workflow, the program is structured as a state machine that guides users through three stages: **GENERATE**, **POOL**, and **MOUNT**. It is driven by keyboard controls. No graphical user interface (GUI) is provided; menus and prompts are printed to the post window as text commands.
 *******************************************************************/
 
 // GLOBALS
