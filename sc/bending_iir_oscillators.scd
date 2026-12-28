@@ -161,7 +161,7 @@ Ndef(\iirtan, {
 // Nth order IIR with sin() and cos():
 // y[n] = x + a1 * sin( y[n - M1] ) + a2 * cos( y[n - M2] )
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-DynGenDef(\metal, "
+DynGenDef(\iirm, "
 @init
 M = 512;
 n += 0;
@@ -186,14 +186,14 @@ out0 = y[n] * 0.1;
 
 ").send;
 
-a = Ndef(\metal, {
+a = Ndef(\iirm, {
 	arg m1=123, m2=111, trigrate=0;
 	var radius = [0.94,0.95] + LFNoise2.kr(10,0.02); //\radius.kr(0.93,spec:[0.99,1.0]);
 	var freq = [100,300] + LFNoise2.kr(0.5,10); //\freq.kr(300, spec:[0.1,5000.0]);
 	var out = DynGen.ar(
 		numOutputs:1,
 		//inputs: Impulse.ar(400, mul:1 ),
-		script: \metal,
+		script: \iirm,
 		params: [
 			\r, radius,
 			\f, freq,
@@ -277,7 +277,7 @@ a.set( \radius, 0.96, \freq, 6555);
 
 (
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-DynGenDef(\fire, "
+DynGenDef(\fr, "
 @init
 M = 1024;
 n += 0;
@@ -298,13 +298,13 @@ y[n] = in0 + a1 * sin( y[n1] ) + a2 * tan( y[n5] );
 out0 = y[n] * 0.001;
 ").send;
 
-a = Ndef(\iirfire, {
+a = Ndef(\iirfr, {
 	var radius = [1, 1.001] * \radius.kr(0.9777,spec:[0.7,1.0]);
 	var freq = \freq.kr(1, spec:[0.1,5000.0]);
 	var out = DynGen.ar(
 		numOutputs:1,
 //		inputs: SinOsc.ar(400, mul:1000 ),
-		script: \fire,
+		script: \fr,
 		params: [
 			\r, radius,
 			\f, freq,
@@ -319,7 +319,7 @@ a = Ndef(\iirfire, {
 
 (
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-DynGenDef(\drone, "
+DynGenDef(\dr, "
 @init
 M = 2048;
 n += 0;
@@ -340,13 +340,13 @@ y[n] = in0 + a1 * sin( y[n1] ) + a2 * cos( y[n5] );
 out0 = y[n] * 0.1;
 ").send;
 
-a = Ndef(\drone, {
+a = Ndef(\dr, {
 	var radius = [1, 1.01] * \radius.kr(0.9777,spec:[0.7,1.0]);
 	var freq = \freq.kr(1, spec:[0.1,5000.0]);
 	var out = DynGen.ar(
 		numOutputs:1,
 //		inputs: SinOsc.ar(12, mul:10 ), // you can inject some shit
-		script: \drone,
+		script: \dr,
 		params: [
 			\r, radius,
 			\f, freq,
@@ -368,7 +368,7 @@ a.set( \radius, 0.968);
 
 (
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-DynGenDef(\sentolevoci, "
+DynGenDef(\sntlvoc, "
 @init
 M = 512;
 n += 0;
@@ -393,13 +393,13 @@ out0 = y[n] * 0.1;
 
 ").send;
 
-a = Ndef(\sentolevoci, {
+a = Ndef(\sntlvoc, {
 	arg m1=12, m2=23;
 	var radius = [0.94,0.95];
 	var freq = [100,300];
 	var out = DynGen.ar(
 		numOutputs:1,
-		script: \sentolevoci,
+		script: \sntlvoc,
 		params: [
 			\r, radius,
 			\f, freq,
@@ -545,7 +545,7 @@ out0 = y[n] * 0.1;
 
 ").send;
 
-a = Ndef(\bagpipes, {
+a = Ndef(\bgpip, {
 	arg m1=66, m2=77;
 	var radius = [0.94,0.95];
 	var freq = [100, 300];
@@ -670,144 +670,3 @@ a = Ndef(\trans, {
 }).play;
 )
 
-(
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-// NONLINEAR FILTERS MODULO 1.0 (from Collins)
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-DynGenDef(\nlfilt1, "
-@init
-M = 4096;
-n += 0;
-y = 0;
-i=0;
-loop( M,
-y[i] = 0;
-i+=1;
-);
-y[0] = 1;
-@sample
-m2 = clip(_m2,0,M);
-m1 = clip(_m1,0,M);
-n = wrap( n + 1, 0, M);
-n1 = wrap(n - m1, 0, M);
-n2 = wrap(n - m2, 0, M);
-y[n] = wrap( _c1 * y[n1] + _c2 * y[n2] + _c12 * y[n1] * y[n2], 0, 1 );
-out0 = y[n] * 0.1;
-
-").send;
-)
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-// some presets
-(
-SynthDef(\nlfilt1, {
-	var out = DynGen.ar(
-		numOutputs:2,
-		script: \nlfilt1,
-		params: [
-			\m1, 124,
-			\m2, 333,
-			\c1, [0.11, 0.15],
-			\c2, -0.8,
-			\c12, 0.9,
-		]
-	);
-	out = LeakDC.ar(out);
-	out = Limiter.ar(out,0.98,0.1);
-	Out.ar(0, out);
-}).play;
-)
-
-(
-SynthDef(\nlfilt2, {
-	var out = DynGen.ar(
-		numOutputs:2,
-		script: \nlfilt1,
-		params: [
-			\m1, 433,
-			\m2, 1233,
-			\c1, [0.5, 0.55],
-			\c2, -0.5,
-			\c12, 0.5,
-		]
-	);
-	out = LeakDC.ar(out);
-	out = Limiter.ar(out,0.98,0.1);
-	Out.ar(0, out);
-}).play;
-)
-
-(
-SynthDef(\nlfilt3, {
-	var out = DynGen.ar(
-		numOutputs:2,
-		script: \nlfilt1,
-		params: [
-			\m1, 124,
-			\m2, 333,
-			\c1, [0.11, 0.15],
-			\c2, -0.8,
-			\c12, 0.9,
-		]
-	);
-	out = LeakDC.ar(out);
-	out = Limiter.ar(out,0.98,0.1);
-	Out.ar(0, out);
-}).play;
-)
-(
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-SynthDef(\nlfilt4, {
-	var out = DynGen.ar(
-		numOutputs:2,
-		script: \nlfilt1,
-		params: [
-			\m1, 43,
-			\m2, 123,
-			\c1, [0.5, 0.55],
-			\c2, -0.5,
-			\c12, 0.5,
-		]
-	);
-	out = LeakDC.ar(out);
-	out = Limiter.ar(out,0.98,0.1);
-	Out.ar(0, out);
-}).play;
-)
-
-(
-SynthDef(\nlfilt5, {
-	var out = DynGen.ar(
-		numOutputs:2,
-		script: \nlfilt1,
-		params: [
-			\m1, 424,
-			\m2, 833,
-			\c1, [0.11, 0.15],
-			\c2, -0.8,
-			\c12, 0.9,
-		]
-	);
-	out = LeakDC.ar(out);
-	out = Limiter.ar(out,0.98,0.1);
-	Out.ar(0, out);
-}).play;
-)
-
-(
-SynthDef(\nlfilt6, {
-	var out = DynGen.ar(
-		numOutputs:2,
-		script: \nlfilt1,
-		params: [
-			\m1, 900,
-			\m2, 1807,
-			\c1, [0.2,0.3],
-			\c2, -1,
-			\c12, 0.2,
-		]
-	);
-	out = LeakDC.ar(out);
-	out = Limiter.ar(out,0.98,0.1);
-	Out.ar(0, out);
-}).play;
-)
