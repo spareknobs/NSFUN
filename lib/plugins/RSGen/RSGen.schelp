@@ -1,11 +1,11 @@
 class:: RSGen
-summary:: Recurrent Sequence Generator
+summary:: Recursive Sequence Generator
 related:: NLIIR, FISGen
 categories:: UGens>Nonstandard_Synthesis
 
 description::
 
-RSGen generates audio by iterating the recurrent sequence:
+RSGen generates audio by iterating the recursive sequence:
 
 code::
 y[n] = y[ wrap( int(y[n-3] - a), 0, M-1 ) ] + y[ wrap( n - int(y[n-2]), 0, M-1 ) ]
