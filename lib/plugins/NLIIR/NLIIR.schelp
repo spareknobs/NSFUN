@@ -1,6 +1,6 @@
 class:: NLIIR
 summary:: "Bended" IIR Oscillator
-related:: FISGen, RSGen
+related:: Classes/FISGen, Classes/RSGen
 categories:: UGens>Nonstandard_Synthesis
 
 description::
@@ -149,7 +149,7 @@ code::
 }.play;
 )
 
-// function 5 — cossin, gong-like transient with long delays
+// function 5 — cossin, transient with long delays
 (
 {
 	var a1 = 1.9998 * [1, 0.9999];
@@ -165,7 +165,7 @@ code::
 ::
 
 code::
-// function 4 — sincos drone, slowly modulated delays
+// function 4 — sincos, slowly modulated delays
 (
 {
 	var a1 = 1.9999 + LFNoise2.kr(10, 0.02);
@@ -209,7 +209,7 @@ code::
 }.play;
 )
 
-// blips and bloops — very short delays, sin
+// very short delays, sin
 (
 {
 	var a1 = 1.9998 * [1, 0.9999];
@@ -277,7 +277,7 @@ code::
 }.play;
 )
 
-// perc1 — DC-excited, fast LFNoise modulation on delays
+// DC-excited, fast LFNoise modulation on delays
 (
 {
 	var a1 = \a1.kr(1.998, spec: [0, 2.0]) * [1, 0.9999];
@@ -293,7 +293,7 @@ code::
 }.play;
 )
 
-// PUNK — tan-driven with switchable function
+// tan-driven with switchable function
 (
 {
 	var a1 = \a1.kr(1.998, spec: [0, 2.0]) * [1, 0.9999];
@@ -326,3 +326,4 @@ code::
 }.play;
 )
 ::
+

@@ -1,6 +1,6 @@
 class:: RSGen
 summary:: Recursive Sequence Generator
-related:: NLIIR, FISGen
+related:: Classes/NLIIR, Classes/FISGen
 categories:: UGens>Nonstandard_Synthesis
 
 description::
@@ -13,7 +13,7 @@ y[n] = y[ wrap( int(y[n-3] - a), 0, M-1 ) ] + y[ wrap( n - int(y[n-2]), 0, M-1 )
 
 The sequence fills a buffer of strong::M:: samples (where M = sampleRate × strong::dur::, capped at 10 seconds). Both index expressions use modular wrap-around, so the sequence is entirely self-referential and deterministic given strong::a:: and strong::ival::. The first 50 samples of each new run are muted to suppress the initial transient.
 
-The structure is inspired by Hofstadter's nested recurrences. The closest relative is the strong::Hofstadter Q-sequence:: 
+The structure is inspired by Hofstadter's nested recurrences. The closest relative is the strong::Hofstadter Q-sequence::
 
 code::
 Q(n) = Q(n - Q(n-1)) + Q(n - Q(n-2)),   Q(1) = Q(2) = 1
@@ -74,9 +74,9 @@ s.scope(2);
 
 
 code::
-// buzzes — slow gate, long sequence, buzzy timbre
+// slow gate, long sequence, buzzy timbre
 (
-SynthDef(\buzzes, {
+SynthDef(\rs1, {
 	arg gain = 0, chan = 0, dur = 8, a = 1111, ival = 211;
 	var gate = Impulse.kr(0.2);
 	var out = RSGen.ar(in: 0, dur: dur, a: a, ival: ival, gate: gate);
@@ -92,7 +92,7 @@ SynthDef(\buzzes, {
 
 // pulses — gate period matches dur, rhythmic restarts
 (
-SynthDef(\pulses, {
+SynthDef(\rs2, {
 	arg gain = 0, chan = 0, dur = 8, a = 1000, ival = 25;
 	var gate = Impulse.kr(1 / dur);
 	var out = RSGen.ar(in: 0, dur: dur, a: a, ival: ival, gate: gate);
@@ -106,9 +106,9 @@ SynthDef(\pulses, {
 }).play;
 )
 
-// metallic — two slightly detuned voices (a and ival offset by 1)
+// two slightly detuned voices (a and ival offset by 1)
 (
-SynthDef(\metallic, {
+SynthDef(\rs3, {
 	arg gain = 0, chan = 0, dur = 5, a = 2000, ival = 21;
 	var gate = Impulse.kr(1 / dur);
 	var out  = RSGen.ar(in: 0, dur: dur, a: a,     ival: ival,     gate: gate);
@@ -123,9 +123,9 @@ SynthDef(\metallic, {
 }).play;
 )
 
-// metal_mod — same as metallic but a is slowly modulated by LFNoise1
+// same as above but a is slowly modulated by LFNoise1
 (
-SynthDef(\metal_mod, {
+SynthDef(\rs4, {
 	arg gain = 0, dur = 8, a = 2000, ival = 21;
 	var gate = Impulse.kr(1 / dur);
 	var am = LFNoise1.kr(1).range(a, a + 500);
@@ -141,3 +141,4 @@ SynthDef(\metal_mod, {
 }).play;
 )
 ::
+

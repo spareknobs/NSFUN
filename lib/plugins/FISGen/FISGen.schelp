@@ -1,7 +1,7 @@
 class:: FISGen
 summary::  Functional Iteration Synthesis (after Agostino Di Scipio)
-related:: TODO
-categories:: UGens>TODO
+related:: Classes/NLIIR, Classes/RSGen
+categories:: UGens>Nonstandard_Synthesis
 
 description::
 
@@ -12,30 +12,33 @@ I have extended the algorithm by allowing for other maps, e.g. tanh or logistic.
 
 References:
 
-Di Scipio, Agostino. (2010). The Synthesis of Environmental Sound Textures 
-by Iterated Nonlinear Functions, and its Ecological Relevance to Perceptual Modeling. 
-Journal of New Music Research. June 2002. 109-117. 10.1076/jnmr.31.2.109.8090. 
+Di Scipio, Agostino. (2010). The Synthesis of Environmental Sound Textures
+by Iterated Nonlinear Functions, and its Ecological Relevance to Perceptual Modeling.
+Journal of New Music Research. June 2002. 109-117. 10.1076/jnmr.31.2.109.8090.
 
 
 
 classmethods::
 
-method::ar, kr
+method::ar
 
-argument::in, 
+argument::in,
 
-argument::in2, 
+argument::in2,
 
-argument::niters=8, 
+argument::niters=8,
 
-argument::gain=1, 
+argument::gain=1,
 
 argument::function=0;
 
 
 examples::
 
-// medium sweet rain
+code::
+
+
+
 (
 {
 	var x,r,out;
@@ -56,7 +59,7 @@ examples::
 }.play;
 );
 
-// scary dust 
+//
 (
 {
 	var rrate = 800.dup();
@@ -70,7 +73,7 @@ examples::
 }.play;
 )
 
-// bubbles
+//
 (
 {
 	var rrate = 200.dup();
@@ -84,7 +87,7 @@ examples::
 }.play;
 )
 
-// waveshaping
+//
 (
 {
 	var rrate = 200.dup();
@@ -98,9 +101,5 @@ examples::
 	Out.ar(0,out);
 }.play;
 )
-
-code::
-
-
 
 ::
