@@ -1,3 +1,10 @@
+/************************************************************ 
+Functional Iteration Synthesis
+After Agostino Di Scipio's functional iteration synthesis 
+(see Di Scipio, "The Synthesis of Environmental Sound Textures 
+by Iterated Nonlinear Functions, and its Ecological Relevance 
+to Perceptual Modeling", Journal of New Music Research, 2002).
+*************************************************************/
 
 #pragma once
 
