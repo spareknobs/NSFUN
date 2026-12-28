@@ -1,3 +1,17 @@
+//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+// Recursive Sequences
+//
+// A tutorial
+//
+// Many of the algorithms presented below are available
+// as presets for RSGen ugen (see relative help file)
+//
+// Here, thanks to DynGen, you can see 'under the hood' what
+// happens at sample rate - that is - the equation
+// producing the actual sound output.
+//
+//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
 // first boot the server
 (
 s.boot;

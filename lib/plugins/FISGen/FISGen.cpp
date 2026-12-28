@@ -15,7 +15,7 @@ namespace FISGen {
 FISGen::FISGen() : _rgen(*mParent->mRGen) {
     mCalcFunc = make_calc_function<FISGen, &FISGen::next>();
     next(1);
-    printf("loading: FISGen v 0.1 \n");
+    //printf("loading: FISGen v 0.1 \n");
 }
 
 void FISGen::next(int nSamples) {
